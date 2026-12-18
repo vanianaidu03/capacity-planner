@@ -14,6 +14,9 @@ DB_MAX_READ_QPS = 5_000
 DB_MAX_WRITE_QPS = 1_000
 DB_UTILISATION_LIMIT = 0.70
 
+# --- Database redundancy ---
+DB_MIN_REPLICAS = 1             # at least one replica, so the DB isn't a single point of failure
+
 # --- Cache ---
 CACHE_READ_RATIO_THRESHOLD = 70      # recommend cache if reads >= 70%
 CACHE_HIT_RATE = 0.80
