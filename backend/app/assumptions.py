@@ -13,6 +13,7 @@ MIN_SERVERS = 2                 # avoids a single point of failure
 DB_MAX_READ_QPS = 5_000
 DB_MAX_WRITE_QPS = 1_000
 DB_UTILISATION_LIMIT = 0.70
+DB_SINGLE_NODE_STORAGE_GB = 1_000   # rough comfortable size for one Postgres node
 
 # --- Database redundancy ---
 DB_MIN_REPLICAS = 1             # at least one replica, so the DB isn't a single point of failure
