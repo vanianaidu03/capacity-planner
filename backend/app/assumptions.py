@@ -25,13 +25,24 @@ CACHE_HIT_RATE = 0.80
 # --- Queue ---
 QUEUE_WRITE_RATIO_THRESHOLD = 20     # recommend queue if writes >= 20%
 
+# --- Availability model ---
+NODE_AVAILABILITY = 0.999       # one server or DB node, assumed
+LB_AVAILABILITY = 0.9999        # managed load balancer, assumed
+
+# --- Scoring ---
+BOTTLENECK_PENALTY = 30         # points lost per unfixable bottleneck
+WRITE_HEADROOM_WARN = 0.5       # warn when writes exceed 50% of DB write capacity
+HEADROOM_PENALTY = 10           # points lost when write headroom is thin
+
 # --- Pricing (monthly USD) ---
-# TODO: fill from official cloud pricing pages, and record the source URL and date.
+PRICING_REGION = "us-east-1"
+PRICING_AS_OF = "2026-12"
 PRICING = {
-    "api_server": None,
-    "load_balancer": None,
-    "db_primary": None,
-    "db_replica": None,
-    "cache": None,
-    "queue": None,
+    "api_server": 30.37,        # EC2 t3.medium: $0.0416/hr x 730
+    "load_balancer": 16.43,     # ALB base: $0.0225/hr x 730 (LCU usage ignored)
+    "db_primary": 53.00,        # RDS PostgreSQL db.t3.medium, Single-AZ
+    "db_replica": 53.00,        # same instance class as the primary
+    "cache": 49.64,             # ElastiCache cache.t3.medium (Valkey): $0.068/hr x 730
+    "queue": 210.24,            # Amazon MQ RabbitMQ mq.m5.large single: $0.288/hr x 730
+    "storage_per_gb": 0.08,     # EBS gp3, per GB-month (approximation for DB storage)
 }
