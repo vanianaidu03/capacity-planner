@@ -1,5 +1,6 @@
 import json
 import os
+import time
 from typing import TypeVar
 
 from dotenv import load_dotenv
@@ -9,7 +10,7 @@ load_dotenv()
 
 T = TypeVar("T", bound=BaseModel)
 
-DEFAULT_MODEL = "gemini-3.6-flash"   # override with GEMINI_MODEL in .env
+DEFAULT_MODEL = "gemini-3.6-flash"   # used only if GEMINI_MODEL is not set in .env
 
 
 class AIUnavailable(Exception):
@@ -17,11 +18,11 @@ class AIUnavailable(Exception):
 
 
 class GeminiProvider:
-    def __init__(self, api_key: str, model: str):
+    def __init__(self, api_key: str, models: list[str]):
         from google import genai
 
         self._client = genai.Client(api_key=api_key)
-        self._model = model
+        self._models = models
 
     def generate_json(self, system: str, prompt: str, schema: type[T]) -> T:
         full_prompt = (
@@ -30,18 +31,21 @@ class GeminiProvider:
             f"{json.dumps(schema.model_json_schema())}\n\n"
             f"{prompt}"
         )
-        last_error: Exception | None = None
-        for _ in range(2):  # one retry if the output is malformed
-            try:
-                response = self._client.models.generate_content(
-                    model=self._model,
-                    contents=full_prompt,
-                    config={"response_mime_type": "application/json"},
-                )
-                return schema.model_validate_json(response.text)
-            except Exception as exc:
-                last_error = exc
-        raise AIUnavailable(str(last_error)) from last_error
+        errors: list[str] = []
+        for model in self._models:          # try each model in order
+            for attempt in range(2):        # two tries per model
+                try:
+                    response = self._client.models.generate_content(
+                        model=model,
+                        contents=full_prompt,
+                        config={"response_mime_type": "application/json"},
+                    )
+                    return schema.model_validate_json(response.text)
+                except Exception as exc:
+                    errors.append(f"{model}: {exc}")
+                    if attempt == 0:
+                        time.sleep(1.5)
+        raise AIUnavailable(" | ".join(errors)[:600])
 
 
 def get_provider() -> GeminiProvider | None:
@@ -49,4 +53,6 @@ def get_provider() -> GeminiProvider | None:
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         return None
-    return GeminiProvider(api_key, os.getenv("GEMINI_MODEL", DEFAULT_MODEL))
+    raw = os.getenv("GEMINI_MODEL", DEFAULT_MODEL)
+    models = [m.strip() for m in raw.split(",") if m.strip()]
+    return GeminiProvider(api_key, models or [DEFAULT_MODEL])

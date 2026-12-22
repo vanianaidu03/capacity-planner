@@ -46,3 +46,9 @@ PRICING = {
     "queue": 210.24,            # Amazon MQ RabbitMQ mq.m5.large single: $0.288/hr x 730
     "storage_per_gb": 0.08,     # EBS gp3, per GB-month (approximation for DB storage)
 }
+# --- Defaults used when the user's text leaves something out ---
+DAILY_ACTIVE_RATIO = 0.20               # 20% of users are active on a given day
+REQUESTS_PER_ACTIVE_USER_PER_DAY = 100
+PEAK_FACTOR = 5                         # peak traffic vs. the daily average
+DEFAULT_READ_RATIO = 80                 # percent of requests that are reads
+DEFAULT_STORAGE_GB = 50
