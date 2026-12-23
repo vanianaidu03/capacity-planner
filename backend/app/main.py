@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 
 from app.ai.parser import ParseOutcome, ParseRequest, parse_description
 from app.ai.provider import get_provider
+from app.ai.summary import ExplainOutcome, explain_plan
 from app.engine.cost import PricingNotConfigured
 from app.engine.planner import plan
 from app.schemas import PlannerInput, PlannerOutput
@@ -28,3 +29,12 @@ def parse(req: ParseRequest):
         return parse_description(req.text, get_provider())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.post("/explain", response_model=ExplainOutcome)
+def explain(inp: PlannerInput):
+    try:
+        result = plan(inp)
+    except PricingNotConfigured as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    return explain_plan(inp, result, get_provider())
