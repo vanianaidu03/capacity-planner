@@ -84,15 +84,19 @@ def _collect_numbers(obj, found: set[float]) -> None:
             _collect_numbers(value, found)
 
 
-def unsupported_numbers(summary: Summary, facts: dict) -> list[float]:
-    """Numbers in the summary that do not appear in the facts (tiny counts ignored)."""
+def unsupported_in_text(text: str, facts: dict) -> list[float]:
+    """Numbers in the text that do not appear in the facts (tiny counts ignored)."""
     allowed: set[float] = set()
     _collect_numbers(facts, allowed)
-    text = " ".join([summary.headline, *summary.key_points, *summary.tradeoffs, *summary.risks])
     return [
         n for n in _numbers_in(text)
         if n > 3 and not any(abs(n - a) <= max(0.5, 0.01 * abs(a)) for a in allowed)
     ]
+
+
+def unsupported_numbers(summary: Summary, facts: dict) -> list[float]:
+    text = " ".join([summary.headline, *summary.key_points, *summary.tradeoffs, *summary.risks])
+    return unsupported_in_text(text, facts)
 
 
 # ---------- template fallback ----------

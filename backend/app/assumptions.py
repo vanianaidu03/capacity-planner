@@ -52,3 +52,6 @@ REQUESTS_PER_ACTIVE_USER_PER_DAY = 100
 PEAK_FACTOR = 5                         # peak traffic vs. the daily average
 DEFAULT_READ_RATIO = 80                 # percent of requests that are reads
 DEFAULT_STORAGE_GB = 50
+# --- Architecture review scoring ---
+REVIEW_CRITICAL_PENALTY = 25
+REVIEW_WARNING_PENALTY = 10

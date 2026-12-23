@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 
 from app.ai.parser import ParseOutcome, ParseRequest, parse_description
 from app.ai.provider import get_provider
+from app.ai.review import ReviewOutcome, ReviewRequest, critique_design
 from app.ai.summary import ExplainOutcome, explain_plan
 from app.engine.cost import PricingNotConfigured
 from app.engine.planner import plan
@@ -38,3 +39,11 @@ def explain(inp: PlannerInput):
     except PricingNotConfigured as exc:
         raise HTTPException(status_code=503, detail=str(exc))
     return explain_plan(inp, result, get_provider())
+
+
+@app.post("/review", response_model=ReviewOutcome)
+def review(req: ReviewRequest):
+    try:
+        return critique_design(req.inputs, req.design, get_provider())
+    except PricingNotConfigured as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
