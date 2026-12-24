@@ -1,4 +1,7 @@
-from fastapi import FastAPI, HTTPException
+import os
+
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.ai.parser import ParseOutcome, ParseRequest, parse_description
 from app.ai.provider import get_provider
@@ -6,9 +9,51 @@ from app.ai.review import ReviewOutcome, ReviewRequest, critique_design
 from app.ai.summary import ExplainOutcome, explain_plan
 from app.engine.cost import PricingNotConfigured
 from app.engine.planner import plan
+from app.hardening import DailyBudget, RateLimiter, TTLCache
 from app.schemas import PlannerInput, PlannerOutput
 
+# Settings (override with environment variables or backend/.env)
+AI_RATE_PER_MINUTE = int(os.getenv("AI_RATE_PER_MINUTE", "10"))
+PLAN_RATE_PER_MINUTE = int(os.getenv("PLAN_RATE_PER_MINUTE", "60"))
+AI_DAILY_BUDGET = int(os.getenv("AI_DAILY_BUDGET", "300"))
+CORS_ORIGINS = [
+    o.strip()
+    for o in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",")
+    if o.strip()
+]
+
+ai_limiter = RateLimiter(AI_RATE_PER_MINUTE)
+plan_limiter = RateLimiter(PLAN_RATE_PER_MINUTE)
+ai_budget = DailyBudget(AI_DAILY_BUDGET)
+cache = TTLCache(ttl=3600, max_items=500)
+
 app = FastAPI(title="System Architecture Capacity Planner")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
+
+
+def ai_provider():
+    """The AI provider, or None once the daily budget is used up."""
+    return get_provider() if ai_budget.consume() else None
+
+
+def cached(name: str, payload: dict, compute):
+    """Reuse AI-written answers for identical requests. Fallback answers are not
+    cached, so a later retry can still get a real AI answer."""
+    key = cache.key(name, payload)
+    hit = cache.get(key)
+    if hit is not None:
+        return hit
+    result = compute()
+    if result.source == "ai":
+        cache.set(key, result)
+    return result
 
 
 @app.get("/health")
@@ -16,7 +61,7 @@ def health():
     return {"status": "ok"}
 
 
-@app.post("/plan", response_model=PlannerOutput)
+@app.post("/plan", response_model=PlannerOutput, dependencies=[Depends(plan_limiter)])
 def create_plan(inp: PlannerInput):
     try:
         return plan(inp)
@@ -24,26 +69,35 @@ def create_plan(inp: PlannerInput):
         raise HTTPException(status_code=503, detail=str(exc))
 
 
-@app.post("/parse", response_model=ParseOutcome)
+@app.post("/parse", response_model=ParseOutcome, dependencies=[Depends(ai_limiter)])
 def parse(req: ParseRequest):
     try:
-        return parse_description(req.text, get_provider())
+        return cached(
+            "parse", req.model_dump(),
+            lambda: parse_description(req.text, ai_provider()),
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
 
-@app.post("/explain", response_model=ExplainOutcome)
+@app.post("/explain", response_model=ExplainOutcome, dependencies=[Depends(ai_limiter)])
 def explain(inp: PlannerInput):
     try:
         result = plan(inp)
     except PricingNotConfigured as exc:
         raise HTTPException(status_code=503, detail=str(exc))
-    return explain_plan(inp, result, get_provider())
+    return cached(
+        "explain", inp.model_dump(),
+        lambda: explain_plan(inp, result, ai_provider()),
+    )
 
 
-@app.post("/review", response_model=ReviewOutcome)
+@app.post("/review", response_model=ReviewOutcome, dependencies=[Depends(ai_limiter)])
 def review(req: ReviewRequest):
     try:
-        return critique_design(req.inputs, req.design, get_provider())
+        return cached(
+            "review", req.model_dump(),
+            lambda: critique_design(req.inputs, req.design, ai_provider()),
+        )
     except PricingNotConfigured as exc:
         raise HTTPException(status_code=503, detail=str(exc))

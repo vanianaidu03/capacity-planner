@@ -3,10 +3,10 @@ from pydantic import BaseModel, Field
 
 class PlannerInput(BaseModel):
     app_name: str = Field(default="My App", max_length=80)
-    users: int = Field(gt=0, description="Total registered users")
-    peak_rps: int = Field(gt=0, description="Peak requests per second")
+    users: int = Field(gt=0, le=1_000_000_000, description="Total registered users")
+    peak_rps: int = Field(gt=0, le=1_000_000, description="Peak requests per second")
     read_write_ratio: int = Field(ge=0, le=100, description="Percent of requests that are reads")
-    storage_gb: float = Field(ge=0)
+    storage_gb: float = Field(ge=0, le=10_000_000)
     needs_async_processing: bool = False
 
 
