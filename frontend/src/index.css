@@ -1,0 +1,68 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --paper: #EEF2F4;
+  --surface: #FFFFFF;
+  --ink: #14213D;
+  --muted: #5B6B82;
+  --line: #D3DBE3;
+  --grid: rgba(20, 33, 61, 0.05);
+  --healthy: #1F9D8B;
+  --caution: #F2B134;
+  --strain: #E4572E;
+  color-scheme: light;
+}
+
+.dark {
+  --paper: #0E1726;
+  --surface: #15233A;
+  --ink: #E8EEF6;
+  --muted: #93A4BC;
+  --line: #223049;
+  --grid: rgba(180, 200, 230, 0.06);
+  --healthy: #2FBF9F;
+  --caution: #F2B134;
+  --strain: #FF6B3D;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-healthy: var(--healthy);
+  --color-caution: var(--caution);
+  --color-strain: var(--strain);
+}
+
+@theme {
+  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: 32px 32px;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
