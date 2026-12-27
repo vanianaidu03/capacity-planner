@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import Layout from './Layout'
-import { HowItWorks, NotFound, Planner, Practice, Review, Stress } from './pages'
+import Planner from './Planner'
+import { HowItWorks, NotFound, Practice, Review, Stress } from './pages'
 
 export default function App() {
   return (
