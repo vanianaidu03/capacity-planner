@@ -25,6 +25,10 @@ CACHE_HIT_RATE = 0.80
 # --- Queue ---
 QUEUE_WRITE_RATIO_THRESHOLD = 20     # recommend queue if writes >= 20%
 
+# --- Minimum volume before a cache or queue is worth its cost ---
+CACHE_MIN_READ_RPS = 500    # below this, one database handles the reads without a cache
+QUEUE_MIN_WRITE_RPS = 100   # below this, writes can go straight to the database
+
 # --- Availability model ---
 NODE_AVAILABILITY = 0.999       # one server or DB node, assumed
 LB_AVAILABILITY = 0.9999        # managed load balancer, assumed
@@ -46,12 +50,14 @@ PRICING = {
     "queue": 210.24,            # Amazon MQ RabbitMQ mq.m5.large single: $0.288/hr x 730
     "storage_per_gb": 0.08,     # EBS gp3, per GB-month (approximation for DB storage)
 }
+
 # --- Defaults used when the user's text leaves something out ---
 DAILY_ACTIVE_RATIO = 0.20               # 20% of users are active on a given day
 REQUESTS_PER_ACTIVE_USER_PER_DAY = 100
 PEAK_FACTOR = 5                         # peak traffic vs. the daily average
 DEFAULT_READ_RATIO = 80                 # percent of requests that are reads
 DEFAULT_STORAGE_GB = 50
+
 # --- Architecture review scoring ---
 REVIEW_CRITICAL_PENALTY = 25
 REVIEW_WARNING_PENALTY = 10

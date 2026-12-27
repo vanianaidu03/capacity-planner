@@ -40,3 +40,16 @@ def test_traffic_spike_scales_servers():
     arch, load = size_architecture(make_input(peak_rps=20_000))
     assert arch.api_servers == 67
     assert load.db_write_qps == pytest.approx(4000)   # beyond one primary's capacity
+
+
+def test_small_app_skips_cache_and_queue():
+    arch, load = size_architecture(make_input(peak_rps=116, read_write_ratio=80))
+    assert arch.cache is False
+    assert arch.queue is False
+    assert arch.api_servers == 2
+    assert load.db_read_qps == pytest.approx(92.8)
+
+
+def test_async_request_still_adds_queue_for_small_apps():
+    arch, _ = size_architecture(make_input(peak_rps=116, needs_async_processing=True))
+    assert arch.queue is True

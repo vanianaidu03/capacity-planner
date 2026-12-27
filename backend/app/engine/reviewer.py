@@ -87,13 +87,13 @@ def _check(inp: PlannerInput, arch: Architecture, load: LoadEstimate):
             f"current setup ({read_capacity:.0f}/s).")
 
     # Cache and queue
-    if needs_cache(inp.read_write_ratio):
+    if needs_cache(inp.read_write_ratio, inp.peak_rps):
         if arch.cache:
             strengths.append("A cache offloads the read-heavy traffic from the database.")
         else:
             add("warning", f"{inp.read_write_ratio}% of traffic is reads but there is no cache, "
                            "so every read hits the database.")
-    if needs_queue(inp.read_write_ratio, inp.needs_async_processing):
+    if needs_queue(inp.read_write_ratio, inp.needs_async_processing, inp.peak_rps):
         if arch.queue:
             strengths.append("A queue absorbs write bursts and background work.")
         else:

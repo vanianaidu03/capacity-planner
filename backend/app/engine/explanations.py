@@ -14,6 +14,11 @@ def explain(inp: PlannerInput, arch: Architecture, load: LoadEstimate) -> list[s
             f"Cache added because {inp.read_write_ratio}% of traffic is reads. At an "
             f"assumed {A.CACHE_HIT_RATE:.0%} hit rate it keeps most reads off the database."
         )
+    elif inp.read_write_ratio >= A.CACHE_READ_RATIO_THRESHOLD:
+        notes.append(
+            f"No cache: reads are {inp.read_write_ratio}% of traffic but only about "
+            f"{load.db_read_qps:.0f} per second, which one database handles easily."
+        )
     else:
         notes.append(
             f"No cache: reads are {inp.read_write_ratio}%, below the "

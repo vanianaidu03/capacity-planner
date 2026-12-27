@@ -18,13 +18,19 @@ def size_api_servers(peak_rps: float) -> int:
     return max(needed, A.MIN_SERVERS)
 
 
-def needs_cache(read_pct: int) -> bool:
-    return read_pct >= A.CACHE_READ_RATIO_THRESHOLD
+def needs_cache(read_pct: int, peak_rps: float) -> bool:
+    """A cache needs read-heavy traffic AND enough read volume to be worth its cost."""
+    reads, _ = split_traffic(peak_rps, read_pct)
+    return read_pct >= A.CACHE_READ_RATIO_THRESHOLD and reads >= A.CACHE_MIN_READ_RPS
 
 
-def needs_queue(read_pct: int, async_requested: bool) -> bool:
-    write_pct = 100 - read_pct
-    return async_requested or write_pct >= A.QUEUE_WRITE_RATIO_THRESHOLD
+def needs_queue(read_pct: int, async_requested: bool, peak_rps: float) -> bool:
+    """A queue is added for async work, or for heavy write volume."""
+    _, writes = split_traffic(peak_rps, read_pct)
+    heavy_writes = (
+        (100 - read_pct) >= A.QUEUE_WRITE_RATIO_THRESHOLD and writes >= A.QUEUE_MIN_WRITE_RPS
+    )
+    return async_requested or heavy_writes
 
 
 def size_db_replicas(db_read_qps: float) -> int:
@@ -37,7 +43,7 @@ def size_db_replicas(db_read_qps: float) -> int:
 def size_architecture(inp: PlannerInput) -> tuple[Architecture, LoadEstimate]:
     reads, writes = split_traffic(inp.peak_rps, inp.read_write_ratio)
 
-    cache = needs_cache(inp.read_write_ratio)
+    cache = needs_cache(inp.read_write_ratio, inp.peak_rps)
     hit_rate = A.CACHE_HIT_RATE if cache else 0.0
     db_read_qps = reads * (1 - hit_rate)
     db_write_qps = writes
@@ -51,7 +57,7 @@ def size_architecture(inp: PlannerInput) -> tuple[Architecture, LoadEstimate]:
         cache=cache,
         db_primaries=1,
         db_replicas=replicas,
-        queue=needs_queue(inp.read_write_ratio, inp.needs_async_processing),
+        queue=needs_queue(inp.read_write_ratio, inp.needs_async_processing, inp.peak_rps),
     )
     load = LoadEstimate(
         db_read_qps=db_read_qps,
