@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { int, money, percent } from './format'
+
+const Blueprint3D = lazy(() => import('./Blueprint3D'))
 
 const ROLES = {
   'Load balancer': 'Spreads traffic across servers and routes around failures.',
@@ -153,24 +155,27 @@ function WhyTab({ plan }) {
   )
 }
 
+const TABS = ['Blueprint', 'Architecture', 'Cost', 'Risks', 'Why this design']
+
 export default function PlanView({ plan, updating }) {
-  const [tab, setTab] = useState('Architecture')
+  const [tab, setTab] = useState(() =>
+    window.matchMedia('(max-width: 767px)').matches ? 'Architecture' : 'Blueprint',
+  )
   const risks = plan.bottlenecks.length
-  const tabs = ['Architecture', 'Cost', 'Risks', 'Why this design']
 
   return (
     <div className={updating ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
       <Summary plan={plan} />
 
-      <div role="tablist" aria-label="Plan details" className="mt-8 flex gap-1 border-b border-line">
-        {tabs.map((t) => (
+      <div role="tablist" aria-label="Plan details" className="mt-8 flex gap-1 overflow-x-auto border-b border-line">
+        {TABS.map((t) => (
           <button
             key={t}
             role="tab"
             type="button"
             aria-selected={tab === t}
             onClick={() => setTab(t)}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${
+            className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium ${
               tab === t ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'
             }`}
           >
@@ -183,6 +188,11 @@ export default function PlanView({ plan, updating }) {
       </div>
 
       <div role="tabpanel" className="pt-6">
+        {tab === 'Blueprint' && (
+          <Suspense fallback={<p className="text-muted">Loading the 3D view…</p>}>
+            <Blueprint3D plan={plan} />
+          </Suspense>
+        )}
         {tab === 'Architecture' && <ArchitectureTab plan={plan} />}
         {tab === 'Cost' && <CostTab plan={plan} />}
         {tab === 'Risks' && <RisksTab plan={plan} />}

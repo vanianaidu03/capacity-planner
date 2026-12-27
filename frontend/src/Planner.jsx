@@ -42,9 +42,11 @@ export default function Planner() {
     setLoading(true)
     const timer = setTimeout(async () => {
       try {
-        const result = await getPlan(JSON.parse(key))
+                const sent = JSON.parse(key)
+        const result = await getPlan(sent)
         if (!cancelled) {
-          setPlan(result)
+          setPlan({ ...result, rps: sent.peak_rps })
+          
           setError('')
         }
       } catch (e) {
