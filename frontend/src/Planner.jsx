@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getHealth, getPlan } from './api'
+import AskBox from './AskBox'
 import Controls from './Controls'
+import ExportBar from './ExportBar'
 import PlanView from './PlanView'
 import { DEFAULT_PRESET, toForm, toInputs } from './presets'
+import { formFromQuery, inputsToQuery } from './share'
 
 function ConnectionStatus() {
   const [state, setState] = useState('checking')
@@ -18,7 +21,7 @@ function ConnectionStatus() {
   }[state]
 
   return (
-    <p className="mt-10 flex items-center gap-2 text-sm text-muted" role="status">
+    <p className="no-print mt-10 flex items-center gap-2 text-sm text-muted" role="status">
       <span className={`h-2.5 w-2.5 rounded-full ${dot}`} aria-hidden="true" />
       {text}
     </p>
@@ -26,15 +29,22 @@ function ConnectionStatus() {
 }
 
 export default function Planner() {
-  const [form, setForm] = useState(() => toForm(DEFAULT_PRESET.inputs))
-  const [presetId, setPresetId] = useState(DEFAULT_PRESET.id)
+  const [shared] = useState(() => formFromQuery(window.location.search))
+  const [form, setForm] = useState(() => shared ?? toForm(DEFAULT_PRESET.inputs))
+  const [presetId, setPresetId] = useState(shared ? null : DEFAULT_PRESET.id)
   const [plan, setPlan] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
   const inputs = useMemo(() => toInputs(form), [form])
+  const appName = form.app_name.trim() || 'My App'
   // The name does not change the plan, so it is left out of the request key.
   const key = inputs ? JSON.stringify({ ...inputs, app_name: undefined }) : ''
+
+  // Keep the address bar in step with the inputs, so the URL is always shareable.
+  useEffect(() => {
+    if (inputs) window.history.replaceState(null, '', `?${inputsToQuery(inputs)}`)
+  }, [inputs])
 
   useEffect(() => {
     if (!key) return
@@ -42,11 +52,10 @@ export default function Planner() {
     setLoading(true)
     const timer = setTimeout(async () => {
       try {
-                const sent = JSON.parse(key)
+        const sent = JSON.parse(key)
         const result = await getPlan(sent)
         if (!cancelled) {
-          setPlan({ ...result, rps: sent.peak_rps })
-          
+          setPlan({ ...result, rps: sent.peak_rps, inputs: sent })
           setError('')
         }
       } catch (e) {
@@ -69,6 +78,10 @@ export default function Planner() {
     setForm(toForm(preset.inputs))
     setPresetId(preset.id)
   }
+  const fromText = (parsed) => {
+    setForm(toForm(parsed))
+    setPresetId(null)
+  }
 
   return (
     <>
@@ -82,14 +95,18 @@ export default function Planner() {
         </p>
       </div>
 
-      <div className="grid gap-10 lg:grid-cols-[340px_1fr]">
-        <Controls
-          form={form}
-          onChange={change}
-          presetId={presetId}
-          onPreset={choosePreset}
-          valid={Boolean(inputs)}
-        />
+      <AskBox onResult={fromText} />
+
+      <div className="planner-grid grid gap-10 lg:grid-cols-[340px_1fr]">
+        <div className="no-print">
+          <Controls
+            form={form}
+            onChange={change}
+            presetId={presetId}
+            onPreset={choosePreset}
+            valid={Boolean(inputs)}
+          />
+        </div>
 
         <div aria-live="polite">
           {error && (
@@ -98,7 +115,10 @@ export default function Planner() {
             </div>
           )}
           {plan ? (
-            <PlanView plan={plan} updating={loading} />
+            <>
+              <PlanView plan={plan} updating={loading} appName={appName} />
+              <ExportBar plan={plan} name={appName} />
+            </>
           ) : (
             !error && <p className="text-muted">Calculating your plan…</p>
           )}

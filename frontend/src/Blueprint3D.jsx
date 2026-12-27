@@ -216,7 +216,7 @@ function Scene({ plan, c, setHover }) {
           <meshStandardMaterial color={c[dbStatus]} roughness={0.5} />
           <Edges threshold={15} color={c.ink} />
         </mesh>
-        <Label position={[7.5, 2.0, 0]}>Database</Label>
+        <Label position={[7.5, 2.1, 1.2]}>Database</Label>
       </group>
 
       {/* replicas */}
@@ -229,7 +229,7 @@ function Scene({ plan, c, setHover }) {
               <Edges threshold={15} color={c.ink} />
             </mesh>
           ))}
-          <Label position={[7.5, 1.5, replicaZ(0)]}>Replicas × {a.db_replicas}</Label>
+          <Label position={[7.5, 1.6, replicaZ(0) - 0.9]}>Replicas × {a.db_replicas}</Label>
         </group>
       )}
 

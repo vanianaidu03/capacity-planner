@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
+import ExplainTab from './ExplainTab'
 import { int, money, percent } from './format'
 
 const Blueprint3D = lazy(() => import('./Blueprint3D'))
@@ -155,9 +156,9 @@ function WhyTab({ plan }) {
   )
 }
 
-const TABS = ['Blueprint', 'Architecture', 'Cost', 'Risks', 'Why this design']
+const TABS = ['Blueprint', 'Architecture', 'Cost', 'Risks', 'Why this design', 'AI summary']
 
-export default function PlanView({ plan, updating }) {
+export default function PlanView({ plan, updating, appName }) {
   const [tab, setTab] = useState(() =>
     window.matchMedia('(max-width: 767px)').matches ? 'Architecture' : 'Blueprint',
   )
@@ -167,7 +168,11 @@ export default function PlanView({ plan, updating }) {
     <div className={updating ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
       <Summary plan={plan} />
 
-      <div role="tablist" aria-label="Plan details" className="mt-8 flex gap-1 overflow-x-auto border-b border-line">
+      <div
+        role="tablist"
+        aria-label="Plan details"
+        className="no-print mt-8 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line"
+      >
         {TABS.map((t) => (
           <button
             key={t}
@@ -197,6 +202,7 @@ export default function PlanView({ plan, updating }) {
         {tab === 'Cost' && <CostTab plan={plan} />}
         {tab === 'Risks' && <RisksTab plan={plan} />}
         {tab === 'Why this design' && <WhyTab plan={plan} />}
+        {tab === 'AI summary' && <ExplainTab input={{ ...plan.inputs, app_name: appName }} />}
       </div>
     </div>
   )
