@@ -4,6 +4,14 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.ai.parser import ParseOutcome, ParseRequest, parse_description
+from app.ai.practice import (
+    Feedback,
+    GradeRequest,
+    PracticeQuestion,
+    PracticeRequest,
+    grade_answer,
+    public_questions,
+)
 from app.ai.provider import get_provider
 from app.ai.review import ReviewOutcome, ReviewRequest, critique_design
 from app.ai.summary import ExplainOutcome, explain_plan
@@ -92,6 +100,33 @@ def stress(req: StressRequest):
     """One design reviewed at many traffic levels: no AI."""
     try:
         return run_stress(req)
+    except PricingNotConfigured as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.post(
+    "/practice/questions",
+    response_model=list[PracticeQuestion],
+    dependencies=[Depends(plan_limiter)],
+)
+def practice_questions(req: PracticeRequest):
+    """Interview questions generated from the planner's own design: no AI."""
+    try:
+        return public_questions(req.inputs)
+    except PricingNotConfigured as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@app.post("/practice/grade", response_model=Feedback, dependencies=[Depends(ai_limiter)])
+def practice_grade(req: GradeRequest):
+    """Mark a written answer. The AI judges the wording, the engine owns the key points."""
+    try:
+        return cached(
+            "practice", req.model_dump(),
+            lambda: grade_answer(req.inputs, req.question_id, req.answer, ai_provider()),
+        )
     except PricingNotConfigured as exc:
         raise HTTPException(status_code=503, detail=str(exc))
     except ValueError as exc:

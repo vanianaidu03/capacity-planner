@@ -38,3 +38,6 @@ export const explainPlan = (inputs) => post('/explain', inputs)
 export const checkDesign = (inputs, design) => post('/check', { inputs, design })
 export const reviewDesign = (inputs, design) => post('/review', { inputs, design })
 export const runStress = (inputs, levels) => post('/stress', { inputs, levels })
+export const getPracticeQuestions = (inputs) => post('/practice/questions', { inputs })
+export const gradeAnswer = (inputs, questionId, answer) =>
+  post('/practice/grade', { inputs, question_id: questionId, answer })

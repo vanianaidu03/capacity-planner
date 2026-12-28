@@ -1,10 +1,11 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import HowItWorks from './HowItWorks'
 import Layout from './Layout'
+import { NotFound } from './pages'
 import Planner from './Planner'
+import PracticePage from './PracticePage'
 import ReviewPage from './ReviewPage'
 import StressPage from './StressPage'
-import { NotFound, Practice } from './pages'
 
 export default function App() {
   return (
@@ -15,7 +16,7 @@ export default function App() {
           <Route path="review" element={<ReviewPage />} />
           <Route path="stress" element={<StressPage />} />
           <Route path="how-it-works" element={<HowItWorks />} />
-          <Route path="practice" element={<Practice />} />
+          <Route path="practice" element={<PracticePage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
