@@ -10,6 +10,7 @@ from app.ai.summary import ExplainOutcome, explain_plan
 from app.engine.cost import PricingNotConfigured
 from app.engine.planner import plan
 from app.engine.reviewer import DesignReview, review_design
+from app.engine.stress import StressPoint, StressRequest, run_stress
 from app.hardening import DailyBudget, RateLimiter, TTLCache
 from app.schemas import PlannerInput, PlannerOutput
 
@@ -77,6 +78,17 @@ def check(req: ReviewRequest):
         return review_design(req.inputs, req.design)
     except PricingNotConfigured as exc:
         raise HTTPException(status_code=503, detail=str(exc))
+
+
+@app.post("/stress", response_model=list[StressPoint], dependencies=[Depends(plan_limiter)])
+def stress(req: StressRequest):
+    """One design reviewed at many traffic levels: no AI."""
+    try:
+        return run_stress(req)
+    except PricingNotConfigured as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @app.post("/parse", response_model=ParseOutcome, dependencies=[Depends(ai_limiter)])

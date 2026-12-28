@@ -37,6 +37,7 @@ class DesignReview(BaseModel):
     recommended: Architecture
     recommended_cost_usd: float
     changes: list[str]
+    limits: list[str] = []
 
 
 def _check(inp: PlannerInput, arch: Architecture, load: LoadEstimate):
@@ -159,5 +160,6 @@ def review_design(inp: PlannerInput, design: Design, pricing: dict | None = None
         strengths=strengths,
         recommended=recommended.architecture,
         recommended_cost_usd=recommended.cost.total_monthly_usd,
-        changes=_changes(arch, recommended.architecture),
+                changes=_changes(arch, recommended.architecture),
+        limits=detect_bottlenecks(inp, arch, load),
     )

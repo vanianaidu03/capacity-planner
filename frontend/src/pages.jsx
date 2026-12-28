@@ -18,17 +18,6 @@ function Soon({ stage, children }) {
   )
 }
 
-export function Stress() {
-  return (
-    <>
-      <PageHeader title="Stress test">
-        Raise the traffic and watch which parts of your design overload first.
-      </PageHeader>
-      <Soon stage="E">Drag a traffic slider and see what to add at each level.</Soon>
-    </>
-  )
-}
-
 export function HowItWorks() {
   return (
     <>
