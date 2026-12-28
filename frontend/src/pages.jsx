@@ -18,17 +18,6 @@ function Soon({ stage, children }) {
   )
 }
 
-export function HowItWorks() {
-  return (
-    <>
-      <PageHeader title="How it works">
-        Every number the planner uses, why it was chosen, and where the prices come from.
-      </PageHeader>
-      <Soon stage="F">The assumptions and formulas will be laid out here.</Soon>
-    </>
-  )
-}
-
 export function Practice() {
   return (
     <>

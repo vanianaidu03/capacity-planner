@@ -31,6 +31,7 @@ const post = (path, body) =>
   })
 
 export const getHealth = () => request('/health')
+export const getModel = () => request('/model')
 export const getPlan = (inputs) => post('/plan', inputs)
 export const parseText = (text) => post('/parse', { text })
 export const explainPlan = (inputs) => post('/explain', inputs)

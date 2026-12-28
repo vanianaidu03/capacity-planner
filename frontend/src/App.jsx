@@ -1,9 +1,10 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import HowItWorks from './HowItWorks'
 import Layout from './Layout'
 import Planner from './Planner'
 import ReviewPage from './ReviewPage'
 import StressPage from './StressPage'
-import { HowItWorks, NotFound, Practice } from './pages'
+import { NotFound, Practice } from './pages'
 
 export default function App() {
   return (

@@ -8,6 +8,7 @@ from app.ai.provider import get_provider
 from app.ai.review import ReviewOutcome, ReviewRequest, critique_design
 from app.ai.summary import ExplainOutcome, explain_plan
 from app.engine.cost import PricingNotConfigured
+from app.engine.model_info import ModelInfo, build_model_info
 from app.engine.planner import plan
 from app.engine.reviewer import DesignReview, review_design
 from app.engine.stress import StressPoint, StressRequest, run_stress
@@ -61,6 +62,12 @@ def cached(name: str, payload: dict, compute):
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/model", response_model=ModelInfo, dependencies=[Depends(plan_limiter)])
+def model():
+    """Every assumption the engine uses, read live from assumptions.py."""
+    return build_model_info()
 
 
 @app.post("/plan", response_model=PlannerOutput, dependencies=[Depends(plan_limiter)])
