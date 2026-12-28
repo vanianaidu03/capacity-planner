@@ -9,6 +9,7 @@ from app.ai.review import ReviewOutcome, ReviewRequest, critique_design
 from app.ai.summary import ExplainOutcome, explain_plan
 from app.engine.cost import PricingNotConfigured
 from app.engine.planner import plan
+from app.engine.reviewer import DesignReview, review_design
 from app.hardening import DailyBudget, RateLimiter, TTLCache
 from app.schemas import PlannerInput, PlannerOutput
 
@@ -65,6 +66,15 @@ def health():
 def create_plan(inp: PlannerInput):
     try:
         return plan(inp)
+    except PricingNotConfigured as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@app.post("/check", response_model=DesignReview, dependencies=[Depends(plan_limiter)])
+def check(req: ReviewRequest):
+    """The engine's review of a design: no AI, so it is cheap enough to run live."""
+    try:
+        return review_design(req.inputs, req.design)
     except PricingNotConfigured as exc:
         raise HTTPException(status_code=503, detail=str(exc))
 

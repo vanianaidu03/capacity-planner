@@ -25,13 +25,15 @@ function Field({ label, children }) {
   )
 }
 
-export default function Controls({ form, onChange, presetId, onPreset, valid }) {
+export default function Controls({ form, onChange, presetId, onPreset, valid, bare = false }) {
   const rpsValue = Number(form.peak_rps)
   const rps = Number.isFinite(rpsValue) ? rpsValue : MIN_RPS
   const ratio = Number(form.read_write_ratio)
 
   return (
-    <section aria-label="Traffic inputs" className="space-y-8 lg:border-r lg:border-line lg:pr-8">
+        <section
+      aria-label="Traffic inputs"
+      className={`space-y-8 ${bare ? '' : 'lg:border-r lg:border-line lg:pr-8'}`}>
       <div>
         <h2 className="font-display text-lg font-semibold text-ink">Start from an example</h2>
         <div className="mt-3 flex flex-wrap gap-2">

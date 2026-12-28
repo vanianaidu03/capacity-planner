@@ -70,13 +70,29 @@ const lerp3 = (a, b, t) => [
 
 /* ---------- small scene pieces ---------- */
 
-function Label({ position, children }) {
+function Label({ position, children, tone }) {
+  const look = tone === 'strain' ? 'border-strain text-strain' : 'border-line text-ink'
   return (
     <Html position={position} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-      <div className="whitespace-nowrap border border-line bg-surface/90 px-2 py-0.5 text-xs font-medium text-ink">
+      <div className={`whitespace-nowrap border bg-surface/90 px-2 py-0.5 text-xs font-medium ${look}`}>
         {children}
       </div>
     </Html>
+  )
+}
+
+/** A wireframe stand-in for a part the design is missing. */
+function Ghost({ position, shape, size, rotation, label, c }) {
+  return (
+    <group>
+      <mesh position={position} rotation={rotation}>
+        {shape === 'cylinder' ? <cylinderGeometry args={size} /> : <boxGeometry args={size} />}
+        <meshBasicMaterial color={c.strain} wireframe />
+      </mesh>
+      <Label position={[position[0], position[1] + 1, position[2]]} tone="strain">
+        {label}
+      </Label>
+    </group>
   )
 }
 
@@ -116,13 +132,18 @@ function Lane({ from, to, c, count, speed, animate }) {
 
 function Scene({ plan, c, setHover }) {
   const { architecture: a, load, bottlenecks, scores, rps } = plan
+  const marks = plan.marks ?? {}
+  const missing = marks.missing ?? []
   const animate = useMemo(() => !prefersReducedMotion(), [])
   const layout = useMemo(() => serverLayout(a.api_servers), [a.api_servers])
 
   const serverStatus =
-    load.server_utilisation > 1 ? 'strain' : load.server_utilisation > 0.601 ? 'caution' : 'healthy'
-  const dbStatus = bottlenecks.length > 0 ? 'strain' : scores.scalability < 100 ? 'caution' : 'healthy'
+    marks.servers ??
+    (load.server_utilisation > 1 ? 'strain' : load.server_utilisation > 0.601 ? 'caution' : 'healthy')
+  const dbStatus =
+    marks.db ?? (bottlenecks.length > 0 ? 'strain' : scores.scalability < 100 ? 'caution' : 'healthy')
 
+  const hasLb = a.load_balancers > 0
   const replicas = Math.min(a.db_replicas, MAX_REPLICAS)
   const logRps = Math.log10(Math.max(rps ?? 10, 10))
   const pulseCount = Math.min(5, Math.max(1, Math.round(logRps)))
@@ -134,8 +155,12 @@ function Scene({ plan, c, setHover }) {
   const y = LANE_Y
 
   const lanes = [
-    { id: 'in', from: [-9, y, 0], to: [-6.8, y, 0] },
-    { id: 'lb', from: [-6.2, y, 0], to: [left, y, 0] },
+    ...(hasLb
+      ? [
+          { id: 'in', from: [-9, y, 0], to: [-6.8, y, 0] },
+          { id: 'lb', from: [-6.2, y, 0], to: [left, y, 0] },
+        ]
+      : [{ id: 'direct', from: [-9, y, 0], to: [left, y, 0] }]),
     { id: 'db', from: [right, y, 0], to: [6.8, y, 0] },
     ...Array.from({ length: replicas }, (_, k) => ({
       id: `r${k}`,
@@ -164,14 +189,18 @@ function Scene({ plan, c, setHover }) {
       <Label position={[-9, 1.0, 0]}>Users</Label>
 
       {/* load balancer */}
-      <group {...hoverProps('lb')}>
-        <mesh position={[-6.5, 0.45, 0]}>
-          <boxGeometry args={[0.5, 0.9, lbWidth]} />
-          <meshStandardMaterial color={c.healthy} roughness={0.55} />
-          <Edges color={c.ink} />
-        </mesh>
-        <Label position={[-6.5, 1.6, 0]}>Load balancer</Label>
-      </group>
+      {hasLb ? (
+        <group {...hoverProps('lb')}>
+          <mesh position={[-6.5, 0.45, 0]}>
+            <boxGeometry args={[0.5, 0.9, lbWidth]} />
+            <meshStandardMaterial color={c.healthy} roughness={0.55} />
+            <Edges color={c.ink} />
+          </mesh>
+          <Label position={[-6.5, 1.6, 0]}>Load balancer</Label>
+        </group>
+      ) : (
+        <Ghost position={[-6.5, 0.45, 0]} shape="box" size={[0.5, 0.9, 3]} label="No load balancer" c={c} />
+      )}
 
       {/* API servers */}
       <group position={[SERVER_X, 0, 0]} {...hoverProps('servers')}>
@@ -186,7 +215,7 @@ function Scene({ plan, c, setHover }) {
       </group>
 
       {/* cache */}
-      {a.cache && (
+      {a.cache ? (
         <group {...hoverProps('cache')}>
           <mesh position={[3.5, 0.35, -3.4]}>
             <boxGeometry args={[0.7, 0.7, 0.7]} />
@@ -195,10 +224,14 @@ function Scene({ plan, c, setHover }) {
           </mesh>
           <Label position={[3.5, 1.3, -3.4]}>Cache</Label>
         </group>
+      ) : (
+        missing.includes('cache') && (
+          <Ghost position={[3.5, 0.35, -3.4]} shape="box" size={[0.7, 0.7, 0.7]} label="Cache missing" c={c} />
+        )
       )}
 
       {/* queue */}
-      {a.queue && (
+      {a.queue ? (
         <group {...hoverProps('queue')}>
           <mesh position={[3.5, 0.32, 3.4]} rotation={[0, 0, Math.PI / 2]}>
             <cylinderGeometry args={[0.32, 0.32, 2.4, 24]} />
@@ -207,6 +240,17 @@ function Scene({ plan, c, setHover }) {
           </mesh>
           <Label position={[3.5, 1.2, 3.4]}>Queue</Label>
         </group>
+      ) : (
+        missing.includes('queue') && (
+          <Ghost
+            position={[3.5, 0.32, 3.4]}
+            rotation={[0, 0, Math.PI / 2]}
+            shape="cylinder"
+            size={[0.32, 0.32, 2.4, 16]}
+            label="Queue missing"
+            c={c}
+          />
+        )
       )}
 
       {/* database primary */}
@@ -220,7 +264,7 @@ function Scene({ plan, c, setHover }) {
       </group>
 
       {/* replicas */}
-      {replicas > 0 && (
+      {replicas > 0 ? (
         <group {...hoverProps('replicas')}>
           {Array.from({ length: replicas }, (_, k) => (
             <mesh key={k} position={[7.5, 0.45, replicaZ(k)]}>
@@ -231,6 +275,16 @@ function Scene({ plan, c, setHover }) {
           ))}
           <Label position={[7.5, 1.6, replicaZ(0) - 0.9]}>Replicas × {a.db_replicas}</Label>
         </group>
+      ) : (
+        missing.includes('replica') && (
+          <Ghost
+            position={[7.5, 0.45, replicaZ(0)]}
+            shape="cylinder"
+            size={[0.5, 0.5, 0.9, 16]}
+            label="No replica"
+            c={c}
+          />
+        )
       )}
 
       {/* connections with flowing traffic */}
@@ -276,7 +330,7 @@ function describe(part, plan) {
 function Unavailable() {
   return (
     <p className="border border-dashed border-line bg-surface p-6 text-sm text-muted">
-      The 3D view could not start on this device. The Architecture tab shows the same design as a list.
+      The 3D view could not start on this device. The other tabs show the same design as text.
     </p>
   )
 }
@@ -325,7 +379,7 @@ export default function Blueprint3D({ plan }) {
         <Dot className="bg-healthy">Healthy</Dot>
         <Dot className="bg-caution">Little headroom</Dot>
         <Dot className="bg-strain">Limit reached</Dot>
-        <span>Moving dots show request traffic, faster at higher load.</span>
+        <span>Red outlines are parts the design is missing. Moving dots show request traffic.</span>
       </div>
     </div>
   )

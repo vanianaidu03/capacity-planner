@@ -18,17 +18,6 @@ function Soon({ stage, children }) {
   )
 }
 
-export function Review() {
-  return (
-    <>
-      <PageHeader title="Review my design">
-        Set your own servers, replicas, cache and queue, and see how they hold up against your traffic.
-      </PageHeader>
-      <Soon stage="D">Your design will be scored and critiqued here.</Soon>
-    </>
-  )
-}
-
 export function Stress() {
   return (
     <>
