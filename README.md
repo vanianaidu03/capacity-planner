@@ -4,7 +4,7 @@ Enter your traffic (users, requests per second, read/write mix, storage) and get
 priced and scored backend design: servers, cache, database replicas and queue, an itemised
 monthly cost, and the limits that adding more machines cannot fix.
 
-**Live demo:** TODO add your Vercel link
+**Live demo:** https://capacity-planner-wine.vercel.app
 (Free hosting. The first request after a quiet period can take up to a minute while the server wakes.)
 
 ![Planner](docs/screenshots/planner.png)
